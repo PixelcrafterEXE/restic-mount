@@ -1,0 +1,38 @@
+== Snapshot root listing ==
+PROPFIND root: 207
+/remote.php/dav/files/admin/Restic/
+/remote.php/dav/files/admin/Restic/2026-12-13_17-14-14_7b0b2ded/
+/remote.php/dav/files/admin/Restic/2026-12-13_17-14-16_a2f2b434/
+/remote.php/dav/files/admin/Restic/Latest/
+
+== File content comparison (snapshot 2026-12-13_17-14-14_7b0b2ded) ==
+PASS  source/hello.txt  sha256=b718dcd659c04afda5d8a4a3fdab7b47f48fe21d2483a3cbf45c663c4b1118e7
+PASS  source/docs/guide.md  sha256=b959b082972b35ae606fa67e9024b16acdf923020b2043bee57f3168bae08cc3
+PASS  source/docs/deep/nested.json  sha256=544367e4ac497e41be6bf689eae9868f42defbf4381c80eedc182cb1aa5e16ec
+PASS  source/space dir/space file.txt  sha256=564492ba5474bba946358aa96a23f964c6639ab161b5cf792cbe23379f1d3205
+PASS  source/Ümlaut/grüße.txt  sha256=969adcc4c5ac075bafdcf3fe410f26393d88abb51f874c35f421ea4595dda83f
+PASS  source/.hidden  sha256=f63b81cdf17fec918bb17b80e4067d2539576fec05650c3fba433d3d6b408f42
+PASS  source/empty.txt  sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+PASS  source/executable.sh  sha256=32a4f2673bca1ea8697ca9102fb8c005995517cafda8c11e91f4d79f04b6f707
+PASS  source/large.bin  sha256=d3dc1722f590f59302aa110a87b360800d70abcf4998af5a0f260949ab16177d
+PASS  source/media/picture.png  sha256=fecec7412e87ba38b5168b3162c13be0e22d0d7fc7e0c3a656ef34889124a23d
+
+== Snapshot isolation ==
+PASS  first snapshot does NOT contain added-later.txt (HTTP 404)
+PASS  second snapshot DOES contain added-later.txt with expected content
+
+== Symlink handling ==
+PASS  symlink is exposed as empty file (HTTP 200, size 0)
+
+== Latest alias ==
+PASS  Latest/ resolves to newest snapshot (HTTP 200)
+
+== Read-only enforcement (WebDAV) ==
+PASS  PUT new file rejected (HTTP 403)
+PASS  DELETE existing file rejected (HTTP 403)
+PASS  MKCOL rejected (HTTP 403)
+
+== Verify original untouched after rejected writes ==
+PASS  no new files appeared in the restic source tree
+
+RESULT: 18 passed, 0 failed

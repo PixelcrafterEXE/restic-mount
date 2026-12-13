@@ -1,0 +1,95 @@
+name: Build and publish app release
+
+# Builds the app store tarball for every published release and attaches it to
+# the GitHub release.
+#
+# Publishing to the Nextcloud app store (apps.nextcloud.com) is *disabled by
+# default*. It only happens when all of the following are true:
+#
+#   1. the repository is public,
+#   2. the repository variable APPSTORE_PUBLISH_ENABLED is set to "true",
+#   3. the secrets APPSTORE_TOKEN and APP_PRIVATE_KEY are configured,
+#   4. the actor that triggered the release has write access.
+#
+# Until then the workflow only builds and attaches the tarball, which keeps the
+# repository private and publishes nothing.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag that should be published (e.g. v0.1.0)'
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  APP_NAME: restic_mount
+  PHP_VERSION: '8.3'
+
+jobs:
+  build:
+    name: Build release tarball
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          coverage: none
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          dependency-path: js/package-lock.json
+
+      - name: Build app store package
+        run: make appstore
+
+      - name: Attach tarball to the GitHub release
+        if: github.event_name == 'release'
+        uses: svenstaro/upload-release-action@v2
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: build/artifacts/appstore/restic_mount.tar.gz
+          asset_name: restic_mount-${{ github.event.release.tag_name }}.tar.gz
+          tag: ${{ github.event.release.tag_name }}
+          overwrite: true
+
+  publish:
+    name: Publish to the Nextcloud app store
+    runs-on: ubuntu-latest
+    needs: build
+    environment: release
+    if: >-
+      vars.APPSTORE_PUBLISH_ENABLED == 'true'
+      && github.event.repository.visibility == 'public'
+    steps:
+      - name: Check app store credentials
+        env:
+          APPSTORE_TOKEN: ${{ secrets.APPSTORE_TOKEN }}
+          APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
+        run: |
+          if [ -z "$APPSTORE_TOKEN" ] || [ -z "$APP_PRIVATE_KEY" ]; then
+            echo "::error::APPSTORE_TOKEN and APP_PRIVATE_KEY must be configured to publish to the app store."
+            exit 1
+          fi
+
+      - name: Publish to the Nextcloud app store
+        uses: R0Wi/nextcloud-appstore-push-action@v1
+        with:
+          app_name: ${{ env.APP_NAME }}
+          appstore_token: ${{ secrets.APPSTORE_TOKEN }}
+          download_url: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ github.event.inputs.tag || github.ref_name }}/restic_mount-${{ github.event.inputs.tag || github.ref_name }}.tar.gz
+          app_private_key: ${{ secrets.APP_PRIVATE_KEY }}
+          nightly: ${{ github.event.release.prerelease || false }}

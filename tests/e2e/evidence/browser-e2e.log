@@ -1,0 +1,28 @@
+PASS  browser login as admin  — http://localhost:8080/apps/dashboard/
+PASS  root lists both snapshots  — 2026-12-13_17-14-14_7b0b2ded, 2026-12-13_17-14-16_a2f2b434, Latest
+PASS  root lists Latest shortcut  — 2026-12-13_17-14-14_7b0b2ded, 2026-12-13_17-14-16_a2f2b434, Latest
+PASS  UI reports read-only mount
+PASS  snapshot mirrors /source tree  — source
+PASS  source folder contents match the archived tree  — docs, empty-dir, media, space dir, Ümlaut, empty.txt, executable.sh, hello.txt, large.bin, symlink.txt
+PASS  .hidden exists in the snapshot (Files UI hides dotfiles by default)
+PASS  second snapshot exposes added-later.txt  — deep, added-later.txt, guide.md
+PASS  guide.md content rendered in browser
+PASS  guide.md content matches original byte-for-byte text
+PASS  browser download + SHA-256 /source/.hidden  — 15 bytes f63b81cdf17fec918bb17b80e4067d2539576fec05650c3fba433d3d6b408f42
+PASS  browser download + SHA-256 /source/docs/added-later.txt  — 22 bytes ddd561a4ddb7e1c8ce929f4cdec97bcb15165b7ace492db40a4a0fcf65d754ba
+PASS  browser download + SHA-256 /source/docs/deep/nested.json  — 30 bytes 544367e4ac497e41be6bf689eae9868f42defbf4381c80eedc182cb1aa5e16ec
+PASS  browser download + SHA-256 /source/docs/guide.md  — 62 bytes b959b082972b35ae606fa67e9024b16acdf923020b2043bee57f3168bae08cc3
+PASS  browser download + SHA-256 /source/empty.txt  — 0 bytes e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+PASS  browser download + SHA-256 /source/executable.sh  — 42 bytes 32a4f2673bca1ea8697ca9102fb8c005995517cafda8c11e91f4d79f04b6f707
+PASS  browser download + SHA-256 /source/hello.txt  — 18 bytes b718dcd659c04afda5d8a4a3fdab7b47f48fe21d2483a3cbf45c663c4b1118e7
+PASS  browser download + SHA-256 /source/large.bin  — 2097152 bytes d3dc1722f590f59302aa110a87b360800d70abcf4998af5a0f260949ab16177d
+PASS  browser download + SHA-256 /source/media/picture.png  — 12567 bytes fecec7412e87ba38b5168b3162c13be0e22d0d7fc7e0c3a656ef34889124a23d
+PASS  browser download + SHA-256 /source/space dir/space file.txt  — 17 bytes 564492ba5474bba946358aa96a23f964c6639ab161b5cf792cbe23379f1d3205
+PASS  browser download + SHA-256 /source/Ümlaut/grüße.txt  — 23 bytes 969adcc4c5ac075bafdcf3fe410f26393d88abb51f874c35f421ea4595dda83f
+PASS  Latest/ resolves to newest snapshot in browser  — 200 "added in snapshot two\n"
+PASS  browser PUT is rejected (read-only)  — HTTP 403
+PASS  browser DELETE is rejected (read-only)  — HTTP 403
+PASS  browser MKCOL is rejected (read-only)  — HTTP 403
+PASS  no uncaught browser page errors
+
+BROWSER RESULT: 25 passed, 0 failed

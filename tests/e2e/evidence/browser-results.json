@@ -1,0 +1,191 @@
+{
+  "summary": {
+    "passed": 25,
+    "failed": 0
+  },
+  "results": [
+    {
+      "name": "browser login as admin",
+      "ok": true,
+      "detail": "http://localhost:8080/apps/dashboard/"
+    },
+    {
+      "name": "root lists both snapshots",
+      "ok": true,
+      "detail": "2026-12-13_17-14-14_7b0b2ded, 2026-12-13_17-14-16_a2f2b434, Latest"
+    },
+    {
+      "name": "root lists Latest shortcut",
+      "ok": true,
+      "detail": "2026-12-13_17-14-14_7b0b2ded, 2026-12-13_17-14-16_a2f2b434, Latest"
+    },
+    {
+      "name": "UI reports read-only mount",
+      "ok": true
+    },
+    {
+      "name": "snapshot mirrors /source tree",
+      "ok": true,
+      "detail": "source"
+    },
+    {
+      "name": "source folder contents match the archived tree",
+      "ok": true,
+      "detail": "docs, empty-dir, media, space dir, Ümlaut, empty.txt, executable.sh, hello.txt, large.bin, symlink.txt"
+    },
+    {
+      "name": ".hidden exists in the snapshot (Files UI hides dotfiles by default)",
+      "ok": true
+    },
+    {
+      "name": "second snapshot exposes added-later.txt",
+      "ok": true,
+      "detail": "deep, added-later.txt, guide.md"
+    },
+    {
+      "name": "guide.md content rendered in browser",
+      "ok": true
+    },
+    {
+      "name": "guide.md content matches original byte-for-byte text",
+      "ok": true
+    },
+    {
+      "name": "browser download + SHA-256 /source/.hidden",
+      "ok": true,
+      "detail": "15 bytes f63b81cdf17fec918bb17b80e4067d2539576fec05650c3fba433d3d6b408f42"
+    },
+    {
+      "name": "browser download + SHA-256 /source/docs/added-later.txt",
+      "ok": true,
+      "detail": "22 bytes ddd561a4ddb7e1c8ce929f4cdec97bcb15165b7ace492db40a4a0fcf65d754ba"
+    },
+    {
+      "name": "browser download + SHA-256 /source/docs/deep/nested.json",
+      "ok": true,
+      "detail": "30 bytes 544367e4ac497e41be6bf689eae9868f42defbf4381c80eedc182cb1aa5e16ec"
+    },
+    {
+      "name": "browser download + SHA-256 /source/docs/guide.md",
+      "ok": true,
+      "detail": "62 bytes b959b082972b35ae606fa67e9024b16acdf923020b2043bee57f3168bae08cc3"
+    },
+    {
+      "name": "browser download + SHA-256 /source/empty.txt",
+      "ok": true,
+      "detail": "0 bytes e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "browser download + SHA-256 /source/executable.sh",
+      "ok": true,
+      "detail": "42 bytes 32a4f2673bca1ea8697ca9102fb8c005995517cafda8c11e91f4d79f04b6f707"
+    },
+    {
+      "name": "browser download + SHA-256 /source/hello.txt",
+      "ok": true,
+      "detail": "18 bytes b718dcd659c04afda5d8a4a3fdab7b47f48fe21d2483a3cbf45c663c4b1118e7"
+    },
+    {
+      "name": "browser download + SHA-256 /source/large.bin",
+      "ok": true,
+      "detail": "2097152 bytes d3dc1722f590f59302aa110a87b360800d70abcf4998af5a0f260949ab16177d"
+    },
+    {
+      "name": "browser download + SHA-256 /source/media/picture.png",
+      "ok": true,
+      "detail": "12567 bytes fecec7412e87ba38b5168b3162c13be0e22d0d7fc7e0c3a656ef34889124a23d"
+    },
+    {
+      "name": "browser download + SHA-256 /source/space dir/space file.txt",
+      "ok": true,
+      "detail": "17 bytes 564492ba5474bba946358aa96a23f964c6639ab161b5cf792cbe23379f1d3205"
+    },
+    {
+      "name": "browser download + SHA-256 /source/Ümlaut/grüße.txt",
+      "ok": true,
+      "detail": "23 bytes 969adcc4c5ac075bafdcf3fe410f26393d88abb51f874c35f421ea4595dda83f"
+    },
+    {
+      "name": "Latest/ resolves to newest snapshot in browser",
+      "ok": true,
+      "detail": "200 \"added in snapshot two\\n\""
+    },
+    {
+      "name": "browser PUT is rejected (read-only)",
+      "ok": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "name": "browser DELETE is rejected (read-only)",
+      "ok": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "name": "browser MKCOL is rejected (read-only)",
+      "ok": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "name": "no uncaught browser page errors",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "remoteHashes": [
+    {
+      "path": "/source/.hidden",
+      "bytes": 15,
+      "sha256": "f63b81cdf17fec918bb17b80e4067d2539576fec05650c3fba433d3d6b408f42"
+    },
+    {
+      "path": "/source/docs/added-later.txt",
+      "bytes": 22,
+      "sha256": "ddd561a4ddb7e1c8ce929f4cdec97bcb15165b7ace492db40a4a0fcf65d754ba"
+    },
+    {
+      "path": "/source/docs/deep/nested.json",
+      "bytes": 30,
+      "sha256": "544367e4ac497e41be6bf689eae9868f42defbf4381c80eedc182cb1aa5e16ec"
+    },
+    {
+      "path": "/source/docs/guide.md",
+      "bytes": 62,
+      "sha256": "b959b082972b35ae606fa67e9024b16acdf923020b2043bee57f3168bae08cc3"
+    },
+    {
+      "path": "/source/empty.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/source/executable.sh",
+      "bytes": 42,
+      "sha256": "32a4f2673bca1ea8697ca9102fb8c005995517cafda8c11e91f4d79f04b6f707"
+    },
+    {
+      "path": "/source/hello.txt",
+      "bytes": 18,
+      "sha256": "b718dcd659c04afda5d8a4a3fdab7b47f48fe21d2483a3cbf45c663c4b1118e7"
+    },
+    {
+      "path": "/source/large.bin",
+      "bytes": 2097152,
+      "sha256": "d3dc1722f590f59302aa110a87b360800d70abcf4998af5a0f260949ab16177d"
+    },
+    {
+      "path": "/source/media/picture.png",
+      "bytes": 12567,
+      "sha256": "fecec7412e87ba38b5168b3162c13be0e22d0d7fc7e0c3a656ef34889124a23d"
+    },
+    {
+      "path": "/source/space dir/space file.txt",
+      "bytes": 17,
+      "sha256": "564492ba5474bba946358aa96a23f964c6639ab161b5cf792cbe23379f1d3205"
+    },
+    {
+      "path": "/source/Ümlaut/grüße.txt",
+      "bytes": 23,
+      "sha256": "969adcc4c5ac075bafdcf3fe410f26393d88abb51f874c35f421ea4595dda83f"
+    }
+  ]
+}

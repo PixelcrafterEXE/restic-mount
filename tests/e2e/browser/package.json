@@ -1,0 +1,11 @@
+{
+  "name": "restic-mount-browser-e2e",
+  "private": true,
+  "description": "Browser end-to-end evidence script for Restic Mount",
+  "scripts": {
+    "test": "node e2e.js"
+  },
+  "dependencies": {
+    "playwright-core": "^1.56.0"
+  }
+}

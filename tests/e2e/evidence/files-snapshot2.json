@@ -1,0 +1,46 @@
+[
+  {
+    "path": "/source/.hidden",
+    "size": 15
+  },
+  {
+    "path": "/source/docs/added-later.txt",
+    "size": 22
+  },
+  {
+    "path": "/source/docs/deep/nested.json",
+    "size": 30
+  },
+  {
+    "path": "/source/docs/guide.md",
+    "size": 62
+  },
+  {
+    "path": "/source/empty.txt",
+    "size": 0
+  },
+  {
+    "path": "/source/executable.sh",
+    "size": 42
+  },
+  {
+    "path": "/source/hello.txt",
+    "size": 18
+  },
+  {
+    "path": "/source/large.bin",
+    "size": 2097152
+  },
+  {
+    "path": "/source/media/picture.png",
+    "size": 12567
+  },
+  {
+    "path": "/source/space dir/space file.txt",
+    "size": 17
+  },
+  {
+    "path": "/source/Ümlaut/grüße.txt",
+    "size": 23
+  }
+]

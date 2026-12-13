@@ -1,0 +1,19 @@
+{
+  "name": "restic-mount-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Files app integration for the Restic Mount Nextcloud app",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --format=iife --target=es2020 --outfile=restic-mount.js",
+    "watch": "npm run build -- --watch"
+  },
+  "dependencies": {
+    "@nextcloud/axios": "^2.5.0",
+    "@nextcloud/initial-state": "^3.0.0",
+    "@nextcloud/l10n": "^3.1.0",
+    "@nextcloud/router": "^3.0.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
