@@ -15,10 +15,12 @@ use OC\Files\Storage\Common;
 use OCA\ResticMount\Repository\Node;
 use OCA\ResticMount\Repository\ResticRepository;
 use OCA\ResticMount\Repository\Snapshot;
+use OCA\ResticMount\Service\MountActivityService;
 use OCP\Constants;
 use OCP\Files\FileInfo;
 use OCP\Files\StorageNotAvailableException;
 use OCP\ICacheFactory;
+use OCP\IConfig;
 use OCP\ITempManager;
 use OCP\Server;
 use Psr\Log\LoggerInterface;
@@ -35,6 +37,10 @@ class ResticStorage extends Common {
 	private readonly ResticRepository $repository;
 	private readonly string $storageId;
 	private readonly bool $showLatest;
+	private readonly int $mountId;
+	private readonly bool $writable;
+	private readonly ?ResticWorkspace $workspace;
+	private bool $activityRecorded = false;
 
 	public function __construct(array $parameters) {
 		parent::__construct($parameters);
@@ -54,6 +60,8 @@ class ResticStorage extends Common {
 		$cacheTtl = max(0, min(86400, $cacheTtl));
 		$cacheDir = trim((string)($parameters['cache_dir'] ?? ''));
 		$this->showLatest = filter_var($parameters['show_latest'] ?? true, FILTER_VALIDATE_BOOLEAN);
+		$this->mountId = max(0, (int)($parameters['mount_id'] ?? 0));
+		$this->writable = $this->mountId > 0 && filter_var($parameters['writable'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
 		$this->repository = new ResticRepository(
 			$binary,
@@ -64,7 +72,10 @@ class ResticStorage extends Common {
 			Server::get(LoggerInterface::class),
 			$cacheDir === '' ? null : $cacheDir,
 		);
-		$this->storageId = 'restic::' . sha1($repo . "\0" . $binary . "\0" . ($this->showLatest ? '1' : '0'));
+		$this->storageId = 'restic::' . sha1($repo . "\0" . $binary . "\0" . $this->mountId . "\0" . ($this->showLatest ? '1' : '0') . "\0" . ($this->writable ? '1' : '0'));
+		$this->workspace = $this->writable
+			? new ResticWorkspace($this->mountId, $this->repository, Server::get(IConfig::class))
+			: null;
 	}
 
 	public function getId(): string {
@@ -123,6 +134,10 @@ class ResticStorage extends Common {
 	}
 
 	public function opendir(string $path) {
+		$workspacePath = $this->workspacePath($path);
+		if ($workspacePath !== null) {
+			return IteratorDirectory::wrap($this->workspace->entryNames($workspacePath));
+		}
 		if (!$this->is_dir($path)) {
 			return false;
 		}
@@ -130,6 +145,10 @@ class ResticStorage extends Common {
 	}
 
 	public function fopen(string $path, string $mode) {
+		$workspacePath = $this->workspacePath($path);
+		if ($workspacePath !== null) {
+			return $this->workspace->fopen($workspacePath, $mode);
+		}
 		if (!$this->isReadMode($mode)) {
 			return false;
 		}
@@ -182,6 +201,9 @@ class ResticStorage extends Common {
 	}
 
 	public function getPermissions(string $path): int {
+		if ($this->workspacePath($path) !== null) {
+			return Constants::PERMISSION_READ | Constants::PERMISSION_CREATE | Constants::PERMISSION_UPDATE | Constants::PERMISSION_DELETE | Constants::PERMISSION_SHARE;
+		}
 		if (!$this->file_exists($path)) {
 			return 0;
 		}
@@ -189,15 +211,15 @@ class ResticStorage extends Common {
 	}
 
 	public function isCreatable(string $path): bool {
-		return false;
+		return $this->workspacePath($path) !== null;
 	}
 
 	public function isUpdatable(string $path): bool {
-		return false;
+		return $this->workspacePath($path) !== null;
 	}
 
 	public function isDeletable(string $path): bool {
-		return false;
+		return $this->workspacePath($path) !== null;
 	}
 
 	public function isSharable(string $path): bool {
@@ -205,38 +227,60 @@ class ResticStorage extends Common {
 	}
 
 	public function mkdir(string $path): bool {
-		return false;
+		$workspacePath = $this->workspacePath($path);
+		return $workspacePath !== null && $this->workspace->mkdir($workspacePath);
 	}
 
 	public function rmdir(string $path): bool {
-		return false;
+		$workspacePath = $this->workspacePath($path);
+		return $workspacePath !== null && $this->workspace->rmdir($workspacePath);
 	}
 
 	public function unlink(string $path): bool {
-		return false;
+		$workspacePath = $this->workspacePath($path);
+		return $workspacePath !== null && $this->workspace->unlink($workspacePath);
 	}
 
 	public function rename(string $source, string $target): bool {
+		$workspaceSource = $this->workspacePath($source);
+		$workspaceTarget = $this->workspacePath($target);
+		if ($workspaceSource !== null || $workspaceTarget !== null) {
+			return $workspaceSource !== null && $workspaceTarget !== null
+				&& $this->workspace->rename($workspaceSource, $workspaceTarget);
+		}
 		return false;
 	}
 
 	public function copy(string $source, string $target): bool {
+		$workspaceSource = $this->workspacePath($source);
+		$workspaceTarget = $this->workspacePath($target);
+		if ($workspaceSource !== null || $workspaceTarget !== null) {
+			return $workspaceSource !== null && $workspaceTarget !== null
+				&& $this->workspace->copy($workspaceSource, $workspaceTarget);
+		}
 		return false;
 	}
 
 	public function touch(string $path, ?int $mtime = null): bool {
-		return false;
+		$workspacePath = $this->workspacePath($path);
+		return $workspacePath !== null && $this->workspace->touch($workspacePath, $mtime);
 	}
 
 	public function file_put_contents(string $path, mixed $data): int|float|false {
-		return false;
+		$workspacePath = $this->workspacePath($path);
+		return $workspacePath !== null ? $this->workspace->write($workspacePath, $data) : false;
 	}
 
 	public function free_space(string $path): int|float|false {
-		return FileInfo::SPACE_UNKNOWN;
+		$workspacePath = $this->workspacePath($path);
+		return $workspacePath !== null ? $this->workspace->freeSpace($workspacePath) : FileInfo::SPACE_UNKNOWN;
 	}
 
 	public function getETag(string $path): string|false {
+		$workspacePath = $this->workspacePath($path);
+		if ($workspacePath !== null) {
+			return $this->workspace->etag($workspacePath);
+		}
 		$path = $this->normalizeInternalPath($path);
 		if ($path === null) {
 			return false;
@@ -254,6 +298,10 @@ class ResticStorage extends Common {
 	}
 
 	public function hasUpdated(string $path, int $time): bool {
+		$workspacePath = $this->workspacePath($path);
+		if ($workspacePath !== null) {
+			return $this->workspace->hasUpdated($workspacePath, $time);
+		}
 		$path = $this->normalizeInternalPath($path);
 		if ($path === null) {
 			return false;
@@ -269,6 +317,11 @@ class ResticStorage extends Common {
 	 * @return array<string, Node>
 	 */
 	private function getChildren(string $path): array {
+		$workspacePath = $this->workspacePath($path);
+		if ($workspacePath !== null) {
+			return $this->workspace->children($workspacePath);
+		}
+		$this->markActivity();
 		$path = $this->normalizeInternalPath($path);
 		if ($path === null) {
 			return [];
@@ -276,6 +329,9 @@ class ResticStorage extends Common {
 
 		if ($path === '') {
 			$children = [];
+			if ($this->writable) {
+				$children['Writable'] = new Node('Writable', Node::TYPE_DIR, 0, time());
+			}
 			if ($this->showLatest) {
 				$latest = $this->repository->getLatest();
 				if ($latest !== null) {
@@ -299,6 +355,11 @@ class ResticStorage extends Common {
 	}
 
 	private function findNode(string $path): ?Node {
+		$workspacePath = $this->workspacePath($path);
+		if ($workspacePath !== null) {
+			return $this->workspace->node($workspacePath);
+		}
+		$this->markActivity();
 		$path = $this->normalizeInternalPath($path);
 		if ($path === null) {
 			return null;
@@ -350,6 +411,36 @@ class ResticStorage extends Common {
 
 	private function rootMtime(): int {
 		return $this->repository->getLatest()?->timestamp ?? 0;
+	}
+
+	/**
+	 * Return the path relative to the writable workspace, or null for archived
+	 * snapshot paths and when writable mode is disabled.
+	 */
+	private function workspacePath(string $path): ?string {
+		if (!$this->writable || $this->workspace === null) {
+			return null;
+		}
+
+		$path = $this->normalizeInternalPath($path);
+		if ($path === 'Writable') {
+			$this->markActivity();
+			return '';
+		}
+		if ($path !== null && str_starts_with($path, 'Writable/')) {
+			$this->markActivity();
+			return substr($path, strlen('Writable/'));
+		}
+
+		return null;
+	}
+
+	private function markActivity(): void {
+		if ($this->activityRecorded || $this->mountId <= 0) {
+			return;
+		}
+		$this->activityRecorded = true;
+		Server::get(MountActivityService::class)->touch($this->mountId);
 	}
 
 	private function normalizeInternalPath(string $path): ?string {

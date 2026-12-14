@@ -333,6 +333,16 @@ class ResticRepository {
 		}
 	}
 
+	/**
+	 * Restore a snapshot into a local working directory.
+	 *
+	 * This writes only to the target directory; the repository is never changed.
+	 */
+	public function restore(Snapshot $snapshot, string $target): bool {
+		$this->run(['restore', $snapshot->id, '--target', $target], self::DUMP_TIMEOUT, 'restore');
+		return true;
+	}
+
 	public function test(): bool {
 		try {
 			$this->getSnapshots(true);

@@ -93,7 +93,7 @@ const hostHash = (p) => crypto.createHash('sha256').update(fs.readFileSync(p)).d
 
   // 4. Open a markdown file and read its content in the Nextcloud text editor.
   await page.locator('tr[data-cy-files-list-row-name="guide.md"]').dblclick();
-  await page.waitForTimeout(4000);
+  await page.waitForFunction(() => document.body.innerText.includes('Restic Mount E2E') && document.body.innerText.includes('This file lives inside a restic snapshot.'), undefined, { timeout: 20000 }).catch(() => {});
   const bodyText = await page.locator('body').innerText();
   const guideText = 'Restic Mount E2E\n\nThis file lives inside a restic snapshot.';
   record('guide.md content rendered in browser', bodyText.includes('Restic Mount E2E') && bodyText.includes('This file lives inside a restic snapshot.'));
@@ -152,8 +152,8 @@ const hostHash = (p) => crypto.createHash('sha256').update(fs.readFileSync(p)).d
   record('browser MKCOL is rejected (read-only)', [403, 405].includes(writes.mkcol), 'HTTP ' + writes.mkcol);
 
   // 7. Render a result panel in the browser and screenshot it as visible evidence.
-  await page.goto(`${NC}/index.php/apps/files/files?dir=%2FRestic`, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(1500);
+  await page.goto(`${NC}/index.php/apps/files/files?dir=%2FRestic`, { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(2500);
   const summary = await page.evaluate(({ results, filePass, fileFail, snap }) => {
     const panel = document.createElement('div');
     panel.id = 'restic-e2e-results';

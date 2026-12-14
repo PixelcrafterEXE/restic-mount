@@ -11,6 +11,7 @@ namespace OCA\ResticMount\Controller;
 
 use OCA\ResticMount\Repository\RepositoryDetector;
 use OCA\ResticMount\Service\MountService;
+use OCA\ResticMount\Service\WritablePermissionService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -29,6 +30,7 @@ class PageController extends Controller {
 		private readonly IUserSession $userSession,
 		private readonly RepositoryDetector $detector,
 		private readonly MountService $mountService,
+		private readonly WritablePermissionService $writablePermission,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -45,6 +47,7 @@ class PageController extends Controller {
 
 		$path = (string)$this->request->getParam('path', '');
 		$result = $this->detector->inspect($path);
+		$result['canWrite'] = $this->writablePermission->canWrite($user);
 
 		return new DataResponse($result, $result['isRepository'] ? Http::STATUS_OK : Http::STATUS_BAD_REQUEST);
 	}
@@ -86,6 +89,14 @@ class PageController extends Controller {
 			return new DataResponse(['error' => 'The mount point is not valid.'], Http::STATUS_BAD_REQUEST);
 		}
 
+		$writable = filter_var($this->request->getParam('writable', false), FILTER_VALIDATE_BOOLEAN);
+		if ($writable && !$this->writablePermission->canWrite($user)) {
+			return new DataResponse(
+				['error' => 'You do not have permission to enable writable mounts.'],
+				Http::STATUS_FORBIDDEN
+			);
+		}
+
 		$password = (string)$this->request->getParam('password', '');
 		$cacheTtl = (int)$this->request->getParam('cache_ttl', 60);
 		$binary = trim((string)$this->request->getParam('binary', ''));
@@ -99,6 +110,7 @@ class PageController extends Controller {
 				'cache_ttl' => max(0, $cacheTtl),
 				'cache_dir' => '',
 				'show_latest' => true,
+				'writable' => $writable,
 			]);
 		} catch (Throwable $e) {
 			return new DataResponse(
@@ -112,6 +124,7 @@ class PageController extends Controller {
 			'mountPoint' => $mountPoint,
 			'repo' => $result['repo'],
 			'source' => $result['path'],
+			'writable' => $writable,
 		]);
 	}
 

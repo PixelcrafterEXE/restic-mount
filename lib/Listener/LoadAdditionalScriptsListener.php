@@ -11,15 +11,19 @@ namespace OCA\ResticMount\Listener;
 
 use OCA\Files\Event\LoadAdditionalScriptsEvent;
 use OCA\ResticMount\AppInfo\Application;
+use OCA\ResticMount\Service\WritablePermissionService;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\Util;
+use OCP\IUserSession;
 
 /** @template-implements IEventListener<LoadAdditionalScriptsEvent> */
 class LoadAdditionalScriptsListener implements IEventListener {
 	public function __construct(
 		private readonly IInitialState $initialState,
+		private readonly WritablePermissionService $writablePermission,
+		private readonly IUserSession $userSession,
 	) {
 	}
 
@@ -34,6 +38,7 @@ class LoadAdditionalScriptsListener implements IEventListener {
 			'property' => 'restic-repository',
 			'propertyName' => 'nc:restic-repository',
 			'filesApi' => ((int)($version[0] ?? 0)) >= 35 ? 'v4' : 'legacy',
+			'canWrite' => $this->writablePermission->canWrite($this->userSession->getUser()),
 		]);
 
 		// The init script registers the DAV property and the context menu

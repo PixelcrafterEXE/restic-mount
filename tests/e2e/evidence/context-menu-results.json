@@ -8,7 +8,7 @@
     {
       "name": "repository and plain folder are visible",
       "ok": true,
-      "detail": "Plain folder, restic-repo, notes.txt"
+      "detail": "Plain folder, restic-repo, writable-repo, notes.txt"
     },
     {
       "name": "DAV property and Files action are registered",
@@ -38,7 +38,7 @@
     {
       "name": "personal mount API succeeds",
       "ok": true,
-      "detail": "HTTP 200 {\"id\":6,\"mountPoint\":\"\\/Backups\\/restic-repo (restic)\",\"repo\":\"\\/var\\/www\\/html\\/data\\/demo\\/files\\/Backups\\/restic-repo\",\"source\":\"\\/Backups\\/restic-repo\"}"
+      "detail": "HTTP 200 {\"id\":12,\"mountPoint\":\"\\/Backups\\/restic-repo (restic)\",\"repo\":\"\\/var\\/www\\/html\\/data\\/demo\\/files\\/Backups\\/restic-repo\",\"source\":\"\\/Backups\\/restic-repo\",\"writable\":false}"
     },
     {
       "name": "read-only mount appears next to repository",

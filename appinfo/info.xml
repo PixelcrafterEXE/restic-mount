@@ -20,13 +20,16 @@ symlinks are exposed as zero-byte files.
 
 Requires the `files_external` app, the `restic` binary and a writable temporary directory for downloads.
 ]]></description>
-	<version>0.1.0</version>
+	<version>0.2.0</version>
 	<licence>agpl</licence>
 	<author>Restic Mount contributors</author>
 	<category>files</category>
 	<types>
 		<filesystem/>
 	</types>
+	<background-jobs>
+		<job>OCA\ResticMount\BackgroundJob\ExpireMounts</job>
+	</background-jobs>
 	<commands>
 		<command>OCA\ResticMount\Command\Discover</command>
 		<command>OCA\ResticMount\Command\AddMount</command>

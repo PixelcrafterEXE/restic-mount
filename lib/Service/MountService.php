@@ -11,49 +11,28 @@ namespace OCA\ResticMount\Service;
 
 use OCA\Files_External\Lib\StorageConfig;
 use OCA\Files_External\Service\BackendService;
-use OCA\Files_External\Service\GlobalStoragesService;
-use OCA\Files_External\Service\StoragesService;
 use OCA\Files_External\Service\UserStoragesService;
 use OCP\IUser;
 
 /**
- * Creates and lists restic external storage mounts.
- *
- * Mounts created through the Files context menu are personal external
- * storages: they belong to the user who mounted the repository and are only
- * visible for that user. Global mounts can still be created from the command
- * line by an administrator.
+ * Creates and lists personal restic external storage mounts.
  */
 class MountService {
 	public function __construct(
 		private readonly BackendService $backendService,
 		private readonly UserStoragesService $userStoragesService,
-		private readonly GlobalStoragesService $globalStoragesService,
+		private readonly MountActivityService $activity,
 	) {
 	}
 
 	/**
-	 * @param array{binary?: string, cache_ttl?: int|string, cache_dir?: string, show_latest?: bool} $options
+	 * @param array{binary?: string, cache_ttl?: int|string, cache_dir?: string, show_latest?: bool, writable?: bool} $options
 	 */
 	public function createPersonalMount(string $repo, string $mountPoint, string $password, array $options = [], ?IUser $user = null): StorageConfig {
 		if ($user !== null) {
 			$this->userStoragesService->setUser($user);
 		}
 
-		return $this->create($this->userStoragesService, $repo, $mountPoint, $password, $options);
-	}
-
-	/**
-	 * @param array{binary?: string, cache_ttl?: int|string, cache_dir?: string, show_latest?: bool} $options
-	 */
-	public function createGlobalMount(string $repo, string $mountPoint, string $password, array $options = []): StorageConfig {
-		return $this->create($this->globalStoragesService, $repo, $mountPoint, $password, $options);
-	}
-
-	/**
-	 * @param array{binary?: string, cache_ttl?: int|string, cache_dir?: string, show_latest?: bool} $options
-	 */
-	private function create(StoragesService $storagesService, string $repo, string $mountPoint, string $password, array $options): StorageConfig {
 		$backend = $this->backendService->getBackend('restic');
 		$auth = $this->backendService->getAuthMechanism('null::null');
 
@@ -72,37 +51,23 @@ class MountService {
 			'cache_ttl' => (string)($options['cache_ttl'] ?? 60),
 			'cache_dir' => (string)($options['cache_dir'] ?? ''),
 			'show_latest' => (bool)($options['show_latest'] ?? true),
+			'writable' => (bool)($options['writable'] ?? false),
 		]);
 
-		return $storagesService->addStorage($config);
+		$storage = $this->userStoragesService->addStorage($config);
+		$this->activity->mountCreated((int)$storage->getId());
+		return $storage;
 	}
 
 	/**
 	 * The restic mounts of the current user.
 	 *
-	 * @return list<array{id: int, mountPoint: string, repo: string, alreadyMounted: bool}>
+	 * @return list<array{id: int, mountPoint: string, repo: string, writable: bool, alreadyMounted: bool}>
 	 */
 	public function getResticMounts(): array {
-		return $this->collectMounts($this->userStoragesService->getAllStorages());
-	}
-
-	/**
-	 * The global restic mounts.
-	 *
-	 * @return list<array{id: int, mountPoint: string, repo: string, alreadyMounted: bool}>
-	 */
-	public function getGlobalResticMounts(): array {
-		return $this->collectMounts($this->globalStoragesService->getAllStorages());
-	}
-
-	/**
-	 * @param iterable<StorageConfig> $storages
-	 * @return list<array{id: int, mountPoint: string, repo: string, alreadyMounted: bool}>
-	 */
-	private function collectMounts(iterable $storages): array {
 		$mounts = [];
 
-		foreach ($storages as $storage) {
+		foreach ($this->userStoragesService->getAllStorages() as $storage) {
 			if ($storage->getBackend()->getIdentifier() !== 'restic') {
 				continue;
 			}
@@ -110,6 +75,7 @@ class MountService {
 				'id' => (int)$storage->getId(),
 				'mountPoint' => (string)$storage->getMountPoint(),
 				'repo' => (string)$storage->getBackendOption('repo'),
+				'writable' => filter_var($storage->getBackendOption('writable'), FILTER_VALIDATE_BOOLEAN),
 				'alreadyMounted' => true,
 			];
 		}

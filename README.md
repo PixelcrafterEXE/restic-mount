@@ -1,8 +1,8 @@
 # Restic Mount for Nextcloud
 
-Restic Mount exposes the snapshots of one or more [restic](https://restic.net/) repositories as a **read-only** external storage inside Nextcloud.
+Restic Mount exposes the snapshots of one or more [restic](https://restic.net/) repositories as a **personal** external storage inside Nextcloud. Archived snapshots are read-only. Users with the optional writable-mount permission can also enable a **Writable** restored workspace.
 
-The mount root contains one folder per snapshot. Each folder reproduces the original directory hierarchy of the backup. An optional `Latest` folder always points at the newest snapshot. Files can be browsed, searched, shared and downloaded through the normal Nextcloud Files interface and over WebDAV; creating, changing, renaming and deleting is rejected by the storage backend.
+The mount root contains one folder per snapshot. Each folder reproduces the original directory hierarchy of the backup. An optional `Latest` folder always points at the newest snapshot. Archived files can be browsed, searched, shared and downloaded through Files and WebDAV; snapshot writes are rejected. Only the optional `Writable/` restored workspace accepts changes.
 
 ```
 Restic backups/
@@ -10,8 +10,31 @@ Restic backups/
 │   └── home/alice/...
 ├── 2026-12-13_03-00-02_5e6f7a8b/
 │   └── home/alice/...
-└── Latest -> newest snapshot
+├── Latest -> newest snapshot
+└── Writable/ -> optional restored working tree (not a snapshot)
 ```
+
+## Screenshots
+
+### Repository-only Mount action
+
+![Mount restic repository in the Files context menu](tests/e2e/screenshots/10-context-menu.png)
+
+### Password, mount point and optional writable workspace
+
+![Mount dialog with writable workspace option](tests/e2e/screenshots/15-writable-dialog.png)
+
+### Personal mount created next to the repository
+
+![Read-only sibling mount](tests/e2e/screenshots/12-sibling-mount.png)
+
+### Restored writable working tree
+
+![Writable restored workspace](tests/e2e/screenshots/16-writable-workspace.png)
+
+### Admin cleanup and permission settings
+
+![Restic Mount admin settings](tests/e2e/screenshots/14-admin-settings.png)
 
 ## Requirements
 
@@ -20,14 +43,17 @@ Restic backups/
 * `restic` 0.16 or newer, executable by the web server user.
 * Read access for the web server user to the repository.
 * A writable temporary directory for downloads. Downloads are spooled through a temporary file so that large files do not have to fit into PHP memory.
+* Enough free appdata space for any writable workspace you choose to restore.
 
-The app only invokes read-only restic commands:
+Repository commands are non-mutating:
 
 * `restic snapshots --json`
 * `restic ls --json`
 * `restic dump`
 
-It passes `--no-lock` and never runs `backup`, `forget`, `prune`, `restore`, `check` or `unlock`.
+It passes `--no-lock` and never runs `backup`, `forget`, `prune`, `check` or `unlock`.
+When writable mode is enabled, `restic restore` is used once to materialize the newest snapshot into
+the local workspace; it does not modify the repository.
 
 ## Installation
 
@@ -68,18 +94,14 @@ global mount folder are involved.
    same parent folder, so the read-only mount appears **next to the repository**.
 4. Open the new mount to browse its snapshots and the optional `Latest` shortcut.
 
-![Repository context menu](tests/e2e/screenshots/10-context-menu.png)
-
 The mount is a **personal external storage**: it belongs to the user who created it and is not
-visible to other users. There is no Restic administration settings page and the action does not
-create a global mount.
+visible to other users. The action does not create a global mount. Administration settings are
+limited to inactivity cleanup and writable-workspace permission.
 
 Detection uses the restic layout markers: a readable `config` file plus `keys/` and `data/`
 directories. The config is encrypted, so detection does not need or ask for the password. A custom
 WebDAV property (`nc:restic-repository`) lets the Files app show the action only on matching folders.
 Ordinary folders do not get the menu entry.
-
-![Read-only sibling mount](tests/e2e/screenshots/12-sibling-mount.png)
 
 The context-menu flow requires a folder backed by local storage because the restic binary must be
 able to read the repository through the file system. Administrators can still configure remote
@@ -90,20 +112,24 @@ repository URLs through the generic external storage settings or the command lin
 Create a personal mount for a user:
 
 ```bash
-sudo -u www-data php occ restic-mount:mount /srv/backup "Restic backups"   --user=alice   --password='repository password'   --cache-dir=/var/cache/restic-nc
+sudo -u www-data php occ restic-mount:mount /srv/backup "Restic backups" \
+  --user=alice \
+  --password='repository password' \
+  --cache-dir=/var/cache/restic-nc
 ```
 
-Create a global mount for all users instead:
+Add the optional writable workspace only if the user has the permission:
 
 ```bash
-sudo -u www-data php occ restic-mount:mount /srv/backup "Restic backups"   --global   --password='repository password'   --cache-dir=/var/cache/restic-nc
+sudo -u www-data php occ restic-mount:mount /srv/backup "Restic backups" \
+  --user=alice \
+  --password='repository password' \
+  --cache-dir=/var/cache/restic-nc \
+  --writable
 ```
 
-The generic `files_external` command remains available to administrators:
-
-```bash
-sudo -u www-data php occ files_external:create "Restic backups" restic null::null   --config repo=/srv/backup   --config password='repository password'   --config binary=/usr/bin/restic   --config cache_ttl=60   --config cache_dir=/var/cache/restic-nc   --config show_latest=true
-```
+Global mounts are not supported. The generic `files_external` application may expose its own
+compatibility controls, but Restic Mount's CLI and UI create personal mounts only.
 
 To scan well-known server directories for repository folders from the CLI:
 
@@ -116,6 +142,33 @@ The scanner checks `/var/backups`, `/srv/backup`, `/srv/backups`, `/backup`, `/b
 `/media`, `/opt/backups`, `/data` and `/home` by default. Set the comma-separated `scan_paths` app
 config value to change the list.
 
+### Writable restored workspace
+
+**Administration settings → Restic Mount → Writable workspace permission** controls which groups
+may enable writable mode. Administrators are always allowed; other users must belong to one of the
+selected groups. The permission is checked both by the mount API and by the CLI, not only hidden in
+the web interface.
+
+An allowed user sees **Enable a writable restored workspace** in the mount dialog. Their mount then
+contains a `Writable/` folder next to the archived snapshots:
+
+* `Writable/` is materialized from the newest snapshot on first access with `restic restore`.
+* Files and folders inside it can be created, changed, renamed and deleted through Files or WebDAV.
+* The working tree is stored in Nextcloud's appdata directory and is removed when its mount expires.
+* **Changes are not written back to restic.** Existing snapshots remain immutable. Create a new
+  backup with restic separately if you want to preserve workspace changes as a snapshot.
+* Restored symlinks are exposed as zero-byte files and are never followed outside the workspace.
+
+Restoring a large snapshot can take time and requires enough free disk space for its contents.
+
+### Automatic unmounting
+
+**Administration settings → Restic Mount → Automatic unmounting** removes inactive personal mounts
+after a configurable number of minutes. Set it to `0` to disable cleanup (the default), `1440` for
+one day or `10080` for one week. Browsing or downloading updates the last-used timestamp, which is
+written at most once every five minutes. A background job checks mounts every 15 minutes and also
+deletes their restored workspaces. Global mounts are never removed.
+
 ### Parameters
 
 | Parameter | Required | Description |
@@ -126,6 +179,7 @@ config value to change the list.
 | `cache_ttl` | no | Seconds to cache snapshot metadata and directory listings in Nextcloud. Default `60`, `0` disables the metadata cache. |
 | `cache_dir` | no | Writable directory for restic's own repository cache. Strongly recommended for remote repositories. When empty, restic runs with `--no-cache`. |
 | `show_latest` | no | Add the virtual `Latest` folder. Default `true`. |
+| `writable` | no | Add the writable restored workspace. Requires the writable-mount permission. Default `false`. |
 
 For remote repositories, set `cache_dir` to a persistent directory owned by the web server user, for example:
 
@@ -202,7 +256,7 @@ Recommendations:
 * Downloads are spooled through Nextcloud's temporary directory. Ensure enough free space there for the largest file you intend to download.
 * The app does not implement restic repository management (creating repositories, backups, snapshots, pruning, restoring). Use restic itself for that.
 * File names are whatever restic reports. Nextcloud may hide or reject paths that violate its filename rules.
-* The mount is read-only by design. There is no write-back or "restore into Nextcloud" feature.
+* Archived snapshots are read-only by design. The optional `Writable/` folder is a restored working copy, not a write-back or snapshot-management feature.
 
 ## Troubleshooting
 
@@ -256,6 +310,8 @@ steps are in [`tests/e2e/README.md`](tests/e2e/README.md).
 | WebDAV checks (listing, downloads, `Latest`, symlinks, read-only) | 18 passed, 0 failed |
 | Browser checks (UI navigation, text preview, SHA-256, read-only) | 25 passed, 0 failed |
 | Per-user repository detection + Files context-menu mount | 14 passed, 0 failed |
+| Permission-gated writable workspace (admin grant, restore, PUT/MKCOL/DELETE) | 15 passed, 0 failed |
+| Automatic inactivity unmount and workspace cleanup | passed |
 
 All 11 regular files in the newer snapshot matched the archived originals byte for byte:
 
@@ -284,6 +340,9 @@ Recorded evidence, including logs and screenshots, is committed under
 * [Password and sibling mount-point dialog](tests/e2e/screenshots/11-mount-dialog.png)
 * [Personal mount created next to the repository](tests/e2e/screenshots/12-sibling-mount.png)
 * [Snapshots in the new personal mount](tests/e2e/screenshots/13-personal-snapshots.png)
+* [Admin cleanup and writable-permission settings](tests/e2e/screenshots/14-admin-settings.png)
+* [Writable option in the mount dialog](tests/e2e/screenshots/15-writable-dialog.png)
+* [Writable restored workspace](tests/e2e/screenshots/16-writable-workspace.png)
 
 The per-user detection flow was verified end to end in Chromium as the non-admin user `demo`.
 An ordinary folder did not show the action, the detected repository did, and the context menu

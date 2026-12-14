@@ -1,0 +1,92 @@
+{
+  "results": [
+    {
+      "name": "writable mount is forbidden before permission is granted",
+      "ok": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "name": "writable checkbox is hidden without permission",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "admin settings page loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "admin settings save successfully",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "writable checkbox is visible after permission is granted",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "writable personal mount is created",
+      "ok": true,
+      "detail": "HTTP 200 {\"id\":11,\"mountPoint\":\"\\/Backups\\/writable-repo (restic)\",\"repo\":\"\\/var\\/www\\/html\\/data\\/demo\\/files\\/Backups\\/writable-repo\",\"source\":\"\\/Backups\\/writable-repo\",\"writable\":true}"
+    },
+    {
+      "name": "mount root contains Writable and archived snapshots",
+      "ok": true,
+      "detail": "2026-12-13_17-14-14_7b0b2ded, 2026-12-13_17-14-16_a2f2b434, Latest, Writable"
+    },
+    {
+      "name": "Writable restores the newest snapshot tree",
+      "ok": true,
+      "detail": "source"
+    },
+    {
+      "name": "restored hello.txt matches the original",
+      "ok": true,
+      "detail": "\"b718dcd659c04afda5d8a4a3fdab7b47f48fe21d2483a3cbf45c663c4b1118e7\""
+    },
+    {
+      "name": "PUT creates a workspace file",
+      "ok": true,
+      "detail": "HTTP 201"
+    },
+    {
+      "name": "workspace file reads back correctly",
+      "ok": true,
+      "detail": "{\"status\":200,\"text\":\"writable workspace test\\n\"}"
+    },
+    {
+      "name": "MKCOL creates a workspace directory",
+      "ok": true,
+      "detail": "HTTP 201"
+    },
+    {
+      "name": "nested workspace PUT succeeds",
+      "ok": true,
+      "detail": "HTTP 201"
+    },
+    {
+      "name": "workspace DELETE succeeds",
+      "ok": true,
+      "detail": "HTTP 204"
+    },
+    {
+      "name": "archived snapshot remains read-only",
+      "ok": true,
+      "detail": "HTTP 403"
+    }
+  ],
+  "webdav": {
+    "helloStatus": 200,
+    "helloSha256": "b718dcd659c04afda5d8a4a3fdab7b47f48fe21d2483a3cbf45c663c4b1118e7",
+    "put": 201,
+    "readBack": {
+      "status": 200,
+      "text": "writable workspace test\n"
+    },
+    "mkcol": 201,
+    "nested": 201,
+    "delete": 204,
+    "snapshotPut": 403
+  }
+}

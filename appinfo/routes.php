@@ -19,5 +19,10 @@ return [
 			'url' => '/mount',
 			'verb' => 'POST',
 		],
+		[
+			'name' => 'settings#save',
+			'url' => '/settings',
+			'verb' => 'POST',
+		],
 	],
 ];

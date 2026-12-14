@@ -7559,7 +7559,7 @@
   var DAV_PROPERTY = "nc:restic-repository";
   var ATTRIBUTE = "restic-repository";
   var ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2 3 6.5v11L12 22l9-4.5v-11L12 2Zm0 2.2 6.7 3.35L12 10.9 5.3 7.55 12 4.2ZM5 9.2l6 3v7.1l-6-3V9.2Zm8 10.1v-7.1l6-3v7.1l-6 3Z"/></svg>';
-  var state = { filesApi: "legacy" };
+  var state = { filesApi: "legacy", canWrite: false };
   try {
     state = { ...state, ...loadState(APP_ID, "restic-mount", {}) };
   } catch (error) {
@@ -7700,13 +7700,20 @@
       dialog.innerHTML = `
 			<form class="restic-mount-dialog__form">
 				<h2 id="restic-mount-dialog-title">${escapeHtml(translate(APP_ID, "Mount restic repository"))}</h2>
-				<p>${escapeHtml(translate(APP_ID, "This folder contains a restic repository. A read-only mount will be created next to it."))}</p>
+				<p>${escapeHtml(translate(APP_ID, "This folder contains a restic repository. A personal mount will be created next to it."))}</p>
 				<p class="restic-mount-dialog__repository"><code>${escapeHtml(path)}</code></p>
 				<label for="restic-mount-point">${escapeHtml(translate(APP_ID, "Mount point"))}</label>
 				<input id="restic-mount-point" name="mount_point" type="text" required value="${escapeHtml(suggestedMountPoint(path))}">
 				<label for="restic-mount-password">${escapeHtml(translate(APP_ID, "Repository password"))}</label>
 				<input id="restic-mount-password" name="password" type="password" autocomplete="off" autofocus>
 				<p class="restic-mount-dialog__hint">${escapeHtml(translate(APP_ID, "Leave empty for a repository without a password. The password is stored encrypted by Nextcloud."))}</p>
+				${state.canWrite ? `
+					<div class="restic-mount-dialog__writable">
+						<input id="restic-mount-writable" name="writable" type="checkbox" value="1">
+						<label for="restic-mount-writable">${escapeHtml(translate(APP_ID, "Enable a writable restored workspace"))}</label>
+					</div>
+					<p class="restic-mount-dialog__hint">${escapeHtml(translate(APP_ID, "The Writable folder is a working copy of the newest snapshot. Archived snapshots remain read-only and changes are not written back to restic."))}</p>
+				` : ""}
 				<p class="restic-mount-dialog__error" role="alert" hidden></p>
 				<div class="restic-mount-dialog__buttons">
 					<button type="button" data-action="cancel">${escapeHtml(translate(APP_ID, "Cancel"))}</button>
@@ -7743,11 +7750,12 @@
           const response = await dist_default.post(generateUrl("/apps/restic_mount/mount"), {
             path,
             mount_point: form.elements.mount_point.value,
-            password: form.elements.password.value
+            password: form.elements.password.value,
+            writable: state.canWrite && form.elements.writable?.checked === true
           });
           finish(true);
           dialog.close();
-          notify(translate(APP_ID, "Repository mounted read-only at {path}", { path: response.data.mountPoint }), "success");
+          notify(response.data.writable ? translate(APP_ID, "Repository mounted with a writable workspace at {path}", { path: response.data.mountPoint }) : translate(APP_ID, "Repository mounted read-only at {path}", { path: response.data.mountPoint }), "success");
           window.setTimeout(() => window.location.reload(), 500);
         } catch (requestError) {
           const message = requestError?.response?.data?.error || requestError.message;
@@ -7768,7 +7776,7 @@
     id: ACTION_ID,
     name: ACTION_ID,
     displayName: () => translate(APP_ID, "Mount restic repository"),
-    title: () => translate(APP_ID, "Mount this repository as read-only external storage"),
+    title: () => translate(APP_ID, "Mount this repository as personal external storage"),
     iconSvgInline: () => ICON,
     enabled: isRepositoryActionEnabled,
     exec: async (input) => {

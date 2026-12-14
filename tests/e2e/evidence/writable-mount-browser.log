@@ -1,0 +1,17 @@
+PASS  writable mount is forbidden before permission is granted  — HTTP 403
+PASS  writable checkbox is hidden without permission
+PASS  admin settings page loads
+PASS  admin settings save successfully
+PASS  writable checkbox is visible after permission is granted
+PASS  writable personal mount is created  — HTTP 200 {"id":11,"mountPoint":"\/Backups\/writable-repo (restic)","repo":"\/var\/www\/html\/data\/demo\/files\/Backups\/writable-repo","source":"\/Backups\/writable-repo","writable":true}
+PASS  mount root contains Writable and archived snapshots  — 2026-12-13_17-14-14_7b0b2ded, 2026-12-13_17-14-16_a2f2b434, Latest, Writable
+PASS  Writable restores the newest snapshot tree  — source
+PASS  restored hello.txt matches the original  — "b718dcd659c04afda5d8a4a3fdab7b47f48fe21d2483a3cbf45c663c4b1118e7"
+PASS  PUT creates a workspace file  — HTTP 201
+PASS  workspace file reads back correctly  — {"status":200,"text":"writable workspace test\n"}
+PASS  MKCOL creates a workspace directory  — HTTP 201
+PASS  nested workspace PUT succeeds  — HTTP 201
+PASS  workspace DELETE succeeds  — HTTP 204
+PASS  archived snapshot remains read-only  — HTTP 403
+
+WRITABLE RESULT: 15 passed, 0 failed

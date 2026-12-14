@@ -32,6 +32,17 @@
 	box-sizing: border-box;
 }
 
+.restic-mount-dialog__writable {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.restic-mount-dialog__writable input {
+	width: auto;
+	flex: 0 0 auto;
+}
+
 .restic-mount-dialog__hint {
 	color: var(--color-text-maxcontrast);
 	font-size: 0.9em;

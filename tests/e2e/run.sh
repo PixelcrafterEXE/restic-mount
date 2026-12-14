@@ -97,16 +97,14 @@ if ! docker exec -u www-data "$CONTAINER" php occ status 2>/dev/null | grep -q '
 	exit 1
 fi
 
-echo "Enabling app and configuring the Restic mount..."
+echo "Enabling app and configuring the personal Restic mount..."
 docker exec -u www-data "$CONTAINER" php occ app:enable files_external >/dev/null
 docker exec -u www-data "$CONTAINER" php occ app:enable restic_mount >/dev/null
-docker exec -u www-data "$CONTAINER" php occ files_external:create "Restic backups" restic null::null \
-	--config repo=/restic-repo \
-	--config password="$RESTIC_PASSWORD" \
-	--config binary=/usr/local/bin/restic \
-	--config cache_ttl=60 \
-	--config show_latest=true >/dev/null
-docker exec -u www-data "$CONTAINER" php occ files_external:verify 1 >/dev/null
+docker exec -u www-data "$CONTAINER" php occ restic-mount:mount /restic-repo "Restic backups" \
+	--user="$USER_NAME" \
+	--password="$RESTIC_PASSWORD" \
+	--binary=/usr/local/bin/restic \
+	--cache-ttl=60 >/dev/null
 docker exec -u www-data "$CONTAINER" php occ files:scan --all >/dev/null
 
 echo "Checking WebDAV..."

@@ -1,11 +1,11 @@
 PASS  logged in as non-admin user demo
-PASS  repository and plain folder are visible  — Plain folder, restic-repo, notes.txt
+PASS  repository and plain folder are visible  — Plain folder, restic-repo, writable-repo, notes.txt
 PASS  DAV property and Files action are registered  — {"property":true,"action":true}
 PASS  ordinary folder does not offer Mount
 PASS  detected repository offers Mount
 PASS  mount dialog opens
 PASS  mount point is next to the repository  — /Backups/restic-repo (restic)
-PASS  personal mount API succeeds  — HTTP 200 {"id":6,"mountPoint":"\/Backups\/restic-repo (restic)","repo":"\/var\/www\/html\/data\/demo\/files\/Backups\/restic-repo","source":"\/Backups\/restic-repo"}
+PASS  personal mount API succeeds  — HTTP 200 {"id":12,"mountPoint":"\/Backups\/restic-repo (restic)","repo":"\/var\/www\/html\/data\/demo\/files\/Backups\/restic-repo","source":"\/Backups\/restic-repo","writable":false}
 PASS  read-only mount appears next to repository
 PASS  mounted repository lists snapshots and Latest  — 2026-12-13_17-14-14_7b0b2ded, 2026-12-13_17-14-16_a2f2b434, Latest
 PASS  hello.txt matches the archived original  — {"status":200,"bytes":18,"sha256":"b718dcd659c04afda5d8a4a3fdab7b47f48fe21d2483a3cbf45c663c4b1118e7"}

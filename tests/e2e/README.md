@@ -1,6 +1,6 @@
 # End-to-end tests
 
-Four complementary end-to-end checks live here:
+Five complementary end-to-end checks live here:
 
 | Test | Scope | Entry point |
 | --- | --- | --- |
@@ -8,6 +8,7 @@ Four complementary end-to-end checks live here:
 | Recorded WebDAV script | Full file-by-file SHA-256 comparison against the archived fixture | `./verify-webdav.sh` |
 | Browser evidence | Real Chromium session, UI navigation, text preview, in-browser SHA-256 of every archived file | `browser/e2e.js` |
 | Per-user context menu | Non-admin UI flow: repository-only Mount action, password dialog, sibling personal mount, content hashes and read-only enforcement | `browser/context-mount.js` |
+| Writable workspace | Permission denial, admin group grant, writable dialog, snapshot restore, WebDAV writes and immutable snapshots | `browser/writable-mount.js` |
 
 The recorded results are in [`evidence/`](evidence) and [`screenshots/`](screenshots). `run.sh` is the
 generic harness; `verify-webdav.sh` and `browser/e2e.js` are the fixture-specific scripts used for the
@@ -22,7 +23,7 @@ tests/e2e/run.sh
 Requirements: Docker, `restic` 0.16+, `curl`, `python3`.
 
 The script creates a temporary repository with two snapshots, starts `nextcloud:35-apache` on
-port 18089, enables `files_external` and `restic_mount`, creates the external mount, scans it and
+port 18089, enables `files_external` and `restic_mount`, creates a personal external mount, scans it and
 then verifies:
 
 * two snapshot folders plus `Latest` appear in the root,
@@ -109,6 +110,18 @@ Environment overrides: `REPO_PATH`, `MOUNT_PATH`, `SNAPSHOT_FOLDER`, `EVIDENCE_D
 `CHROMIUM_PATH` and `HEADED=1`. The script writes screenshots and `context-results.json` to
 `EVIDENCE_DIR` (default `/tmp/opencode/nc`). Remove an existing personal mount before rerunning.
 
+## Writable workspace and expiry evidence
+
+`browser/writable-mount.js` uses a second fixture at `/Backups/writable-repo`. It first verifies
+that the demo user gets HTTP 403 and no writable checkbox, then grants the `restic-writers` group
+through **Administration settings → Restic Mount**, creates the writable mount and checks restore,
+`PUT`, `MKCOL`, nested `PUT`, `DELETE` and snapshot write rejection.
+
+The automatic-unmount check set the mount's last-used value into the past, configured a one-minute
+timeout and executed `OCA\ResticMount\BackgroundJob\ExpireMounts`. It verified that the personal
+mount and its appdata workspace were removed while global mounts were untouched. See
+[`evidence/auto-unmount.log`](evidence/auto-unmount.log).
+
 ## Recorded results
 
 * Fresh disposable harness: **passed** — [`evidence/disposable-harness.log`](evidence/disposable-harness.log).
@@ -119,6 +132,9 @@ Environment overrides: `REPO_PATH`, `MOUNT_PATH`, `SNAPSHOT_FOLDER`, `EVIDENCE_D
 * Non-admin context-menu checks: **14 passed, 0 failed** —
   [`evidence/context-menu-browser.log`](evidence/context-menu-browser.log), machine-readable details
   in [`evidence/context-menu-results.json`](evidence/context-menu-results.json).
+* Writable permission and workspace checks: **15 passed, 0 failed** —
+  [`evidence/writable-mount-browser.log`](evidence/writable-mount-browser.log).
+* Automatic inactivity expiry: **passed** — [`evidence/auto-unmount.log`](evidence/auto-unmount.log).
 * All 11 regular files in the newer snapshot matched the archived originals byte for byte,
   including the 2 MiB binary, the PNG, the filename with spaces and the umlaut path.
 
@@ -133,6 +149,13 @@ Screenshots:
 5. [docs folder, including added-later.txt](screenshots/05-docs.png)
 6. [guide.md opened in the Nextcloud viewer](screenshots/06-guide-open.png)
 7. [Result panel with all checks](screenshots/07-browser-verification.png)
+8. [Repository context menu](screenshots/10-context-menu.png)
+9. [Mount dialog](screenshots/11-mount-dialog.png)
+10. [Sibling personal mount](screenshots/12-sibling-mount.png)
+11. [Personal snapshots](screenshots/13-personal-snapshots.png)
+12. [Admin cleanup and permission settings](screenshots/14-admin-settings.png)
+13. [Writable mount dialog](screenshots/15-writable-dialog.png)
+14. [Writable restored workspace](screenshots/16-writable-workspace.png)
 
 ## Notes
 

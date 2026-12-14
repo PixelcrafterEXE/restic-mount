@@ -1,0 +1,16 @@
+Auto-unmount verification (Nextcloud 35.0.4.3)
+
+Personal writable mount: id 11
+Activity timestamp existed: last_used_11=1797247370
+Workspace metadata existed: appdata_ocd9pn8vgt5w/restic_mount/workspaces/11/restored.json
+
+Set last_used_11=1 and auto_unmount_minutes=1, then ran:
+  php occ background-job:execute --force-execute 163037355053297664
+
+Result:
+  Job executed! (OCA\ResticMount\BackgroundJob\ExpireMounts)
+  mount 11 after cleanup: 0
+  global mounts remaining=4
+  workspace deleted
+
+The timeout was reset to 0 (disabled) after the test.

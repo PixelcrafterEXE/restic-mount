@@ -17,13 +17,14 @@ use OCA\Files_External\Lib\StorageConfig;
 use OCA\Files_External\Service\BackendService;
 use OCA\ResticMount\Storage\ResticStorage;
 use OCP\IL10N;
+use OCP\IUser;
 
 class ResticBackend extends Backend {
 	public function __construct(IL10N $l, NullMechanism $legacyAuth) {
 		$this
 			->setIdentifier('restic')
 			->setStorageClass(ResticStorage::class)
-			->setText($l->t('Restic repository (read-only)'))
+			->setText($l->t('Restic repository (personal mount)'))
 			->addParameters([
 				(new DefinitionParameter('repo', $l->t('Repository')))
 					->setTooltip($l->t('Any repository accepted by restic, for example /srv/backup, sftp:host:/srv/backup or rest:https://host/')),
@@ -47,15 +48,33 @@ class ResticBackend extends Backend {
 					->setDefaultValue(true)
 					->setFlag(DefinitionParameter::FLAG_OPTIONAL)
 					->setTooltip($l->t('Add a virtual folder pointing at the newest snapshot.')),
+				(new DefinitionParameter('writable', $l->t('Writable restored workspace')))
+					->setType(DefinitionParameter::VALUE_BOOLEAN)
+					->setDefaultValue(false)
+					->setFlag(DefinitionParameter::FLAG_OPTIONAL)
+					->setTooltip($l->t('Add a writable working tree restored from the newest snapshot. Archived snapshots remain read-only.')),
 			])
+			// Nextcloud reads personal mounts through UserGlobalStoragesService,
+			// which requires ADMIN compatibility visibility. Global creation is
+			// rejected in validateStorage() below.
 			->setAllowedVisibility(BackendService::VISIBILITY_DEFAULT)
 			->setPriority(BackendService::PRIORITY_DEFAULT + 50)
 			->addAuthScheme(AuthMechanism::SCHEME_NULL)
 			->setLegacyAuthMechanism($legacyAuth);
 	}
 
+	public function manipulateStorageConfig(StorageConfig &$storage, ?IUser $user = null): void {
+		parent::manipulateStorageConfig($storage, $user);
+		$storage->setBackendOption('mount_id', (string)(int)$storage->getId());
+	}
+
 	public function validateStorage(StorageConfig $storage) {
 		if (!parent::validateStorage($storage)) {
+			return false;
+		}
+
+		if ($storage->getType() === StorageConfig::MOUNT_TYPE_ADMIN) {
+			// Restic Mount supports personal mounts only.
 			return false;
 		}
 
