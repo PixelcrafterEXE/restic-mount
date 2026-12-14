@@ -16,6 +16,8 @@ use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\DataResponse;
+use OCP\Files\StorageNotAvailableException;
+use OCP\IDBConnection;
 use OCP\IRequest;
 use OCP\IUserSession;
 use Throwable;
@@ -31,6 +33,7 @@ class PageController extends Controller {
 		private readonly RepositoryDetector $detector,
 		private readonly MountService $mountService,
 		private readonly WritablePermissionService $writablePermission,
+		private readonly IDBConnection $db,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -106,7 +109,19 @@ class PageController extends Controller {
 				'show_latest' => true,
 				'writable' => $writable,
 			]);
+		} catch (StorageNotAvailableException $e) {
+			// Wrong password, missing repository, restic not runnable, ...
+			// Nothing has been saved at this point.
+			return new DataResponse(
+				['error' => 'Could not open the repository: ' . $e->getMessage()],
+				Http::STATUS_BAD_REQUEST
+			);
 		} catch (Throwable $e) {
+			// Saving the mount can fail inside a database transaction (for
+			// example a lock wait timeout). Do not leave it open.
+			while ($this->db->inTransaction()) {
+				$this->db->rollBack();
+			}
 			return new DataResponse(
 				['error' => 'Could not create the mount: ' . $e->getMessage()],
 				Http::STATUS_INTERNAL_SERVER_ERROR

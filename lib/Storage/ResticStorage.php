@@ -50,13 +50,7 @@ class ResticStorage extends Common {
 			throw new \InvalidArgumentException('Restic storage requires a repository');
 		}
 
-		// The executable is an administrator-only setting. Mount options are
-		// controlled by end users (personal mounts), so they must never be able
-		// to choose which program the web server runs.
-		$binary = trim((string)Server::get(IConfig::class)->getAppValue('restic_mount', 'restic_binary', 'restic'));
-		if ($binary === '') {
-			$binary = 'restic';
-		}
+		$binary = ResticRepository::configuredBinary(Server::get(IConfig::class));
 
 		$password = (string)($parameters['password'] ?? '');
 		$cacheTtl = (int)($parameters['cache_ttl'] ?? 60);

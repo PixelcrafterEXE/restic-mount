@@ -12,7 +12,12 @@ namespace OCA\ResticMount\Service;
 use OCA\Files_External\Lib\StorageConfig;
 use OCA\Files_External\Service\BackendService;
 use OCA\Files_External\Service\UserStoragesService;
+use OCA\ResticMount\Repository\ResticRepository;
+use OCP\Files\StorageNotAvailableException;
+use OCP\ICacheFactory;
+use OCP\IConfig;
 use OCP\IUser;
+use Psr\Log\LoggerInterface;
 
 /**
  * Creates and lists personal restic external storage mounts.
@@ -22,7 +27,30 @@ class MountService {
 		private readonly BackendService $backendService,
 		private readonly UserStoragesService $userStoragesService,
 		private readonly MountActivityService $activity,
+		private readonly IConfig $config,
+		private readonly ICacheFactory $cacheFactory,
+		private readonly LoggerInterface $logger,
 	) {
+	}
+
+	/**
+	 * Open the repository with the given password before anything is saved, so
+	 * a wrong password or an unreadable repository never leaves a broken mount
+	 * behind.
+	 *
+	 * @throws StorageNotAvailableException with a user-readable reason
+	 */
+	public function verifyRepository(string $repo, string $password, string $cacheDir = ''): void {
+		$repository = new ResticRepository(
+			ResticRepository::configuredBinary($this->config),
+			$repo,
+			$password,
+			0,
+			$this->cacheFactory,
+			$this->logger,
+			$cacheDir === '' ? null : $cacheDir,
+		);
+		$repository->getSnapshots(true);
 	}
 
 	/**
@@ -39,6 +67,8 @@ class MountService {
 		if ($backend === null || $auth === null) {
 			throw new \RuntimeException('The restic external storage backend is not available');
 		}
+
+		$this->verifyRepository($repo, $password, (string)($options['cache_dir'] ?? ''));
 
 		$config = new StorageConfig();
 		$config->setMountPoint($mountPoint);

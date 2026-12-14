@@ -13,6 +13,7 @@ use JsonException;
 use OCP\Files\StorageNotAvailableException;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use OCP\IConfig;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
@@ -43,6 +44,16 @@ class ResticRepository {
 
 	/** @var bool|null */
 	private ?bool $cacheDirUsable = null;
+
+	/**
+	 * The restic executable. This is an administrator-only app setting: mount
+	 * options are controlled by end users (personal mounts), so they must never
+	 * be able to choose which program the web server runs.
+	 */
+	public static function configuredBinary(IConfig $config): string {
+		$binary = trim($config->getAppValue('restic_mount', 'restic_binary', 'restic'));
+		return $binary === '' ? 'restic' : $binary;
+	}
 
 	public function __construct(
 		private readonly string $binary,
