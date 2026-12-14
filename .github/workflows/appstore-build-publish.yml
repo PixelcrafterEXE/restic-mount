@@ -36,9 +36,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.inputs.tag || github.ref }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ github.event.inputs.tag || '' }}
+        run: |
+          set -euxo pipefail
+          REF="${INPUT_TAG:-$GITHUB_REF}"
+          git init --object-format=sha256 .
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth=1 origin "$REF"
+          git checkout --force FETCH_HEAD
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -51,7 +58,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          dependency-path: js/package-lock.json
+          cache-dependency-path: js/package-lock.json
 
       - name: Build app store package
         run: make appstore
