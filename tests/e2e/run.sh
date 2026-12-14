@@ -100,10 +100,10 @@ fi
 echo "Enabling app and configuring the personal Restic mount..."
 docker exec -u www-data "$CONTAINER" php occ app:enable files_external >/dev/null
 docker exec -u www-data "$CONTAINER" php occ app:enable restic_mount >/dev/null
+docker exec -u www-data "$CONTAINER" php occ config:app:set restic_mount restic_binary --value=/usr/local/bin/restic >/dev/null
 docker exec -u www-data "$CONTAINER" php occ restic-mount:mount /restic-repo "Restic backups" \
 	--user="$USER_NAME" \
 	--password="$RESTIC_PASSWORD" \
-	--binary=/usr/local/bin/restic \
 	--cache-ttl=60 >/dev/null
 docker exec -u www-data "$CONTAINER" php occ files:scan --all >/dev/null
 

@@ -26,7 +26,7 @@ class MountService {
 	}
 
 	/**
-	 * @param array{binary?: string, cache_ttl?: int|string, cache_dir?: string, show_latest?: bool, writable?: bool} $options
+	 * @param array{cache_ttl?: int|string, cache_dir?: string, show_latest?: bool, writable?: bool} $options
 	 */
 	public function createPersonalMount(string $repo, string $mountPoint, string $password, array $options = [], ?IUser $user = null): StorageConfig {
 		if ($user !== null) {
@@ -47,7 +47,6 @@ class MountService {
 		$config->setBackendOptions([
 			'repo' => $repo,
 			'password' => $password,
-			'binary' => (string)($options['binary'] ?? 'restic'),
 			'cache_ttl' => (string)($options['cache_ttl'] ?? 60),
 			'cache_dir' => (string)($options['cache_dir'] ?? ''),
 			'show_latest' => (bool)($options['show_latest'] ?? true),

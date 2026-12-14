@@ -39,7 +39,6 @@ class AddMount extends Command {
 			->addArgument('repository', InputArgument::REQUIRED, 'Repository path or URL')
 			->addArgument('mount-point', InputArgument::REQUIRED, 'Mount point inside the Files app')
 			->addOption('password', null, InputOption::VALUE_REQUIRED, 'Repository password', '')
-			->addOption('binary', null, InputOption::VALUE_REQUIRED, 'Path to the restic binary', 'restic')
 			->addOption('cache-ttl', null, InputOption::VALUE_REQUIRED, 'Metadata cache TTL in seconds', '60')
 			->addOption('cache-dir', null, InputOption::VALUE_REQUIRED, 'restic cache directory', '')
 			->addOption('no-latest', null, InputOption::VALUE_NONE, 'Do not add the Latest shortcut')
@@ -77,7 +76,6 @@ class AddMount extends Command {
 		}
 
 		$options = [
-			'binary' => trim((string)$input->getOption('binary')),
 			'cache_ttl' => max(0, (int)$input->getOption('cache-ttl')),
 			'cache_dir' => trim((string)$input->getOption('cache-dir')),
 			'show_latest' => !$input->getOption('no-latest'),

@@ -99,14 +99,8 @@ class PageController extends Controller {
 
 		$password = (string)$this->request->getParam('password', '');
 		$cacheTtl = (int)$this->request->getParam('cache_ttl', 60);
-		$binary = trim((string)$this->request->getParam('binary', ''));
-		if ($binary === '') {
-			$binary = 'restic';
-		}
-
 		try {
 			$storage = $this->mountService->createPersonalMount($result['repo'], $mountPoint, $password, [
-				'binary' => $binary,
 				'cache_ttl' => max(0, $cacheTtl),
 				'cache_dir' => '',
 				'show_latest' => true,

@@ -32,10 +32,6 @@ class ResticBackend extends Backend {
 					->setType(DefinitionParameter::VALUE_PASSWORD)
 					->setFlag(DefinitionParameter::FLAG_OPTIONAL)
 					->setTooltip($l->t('Encrypted at rest by Nextcloud. Leave empty only for repositories without a password.')),
-				(new DefinitionParameter('binary', $l->t('restic binary')))
-					->setDefaultValue('restic')
-					->setFlag(DefinitionParameter::FLAG_OPTIONAL)
-					->setTooltip($l->t('Path to the restic executable available to the web server user.')),
 				(new DefinitionParameter('cache_ttl', $l->t('Metadata cache TTL (seconds)')))
 					->setDefaultValue('60')
 					->setFlag(DefinitionParameter::FLAG_OPTIONAL)

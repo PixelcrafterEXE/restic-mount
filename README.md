@@ -169,13 +169,22 @@ one day or `10080` for one week. Browsing or downloading updates the last-used t
 written at most once every five minutes. A background job checks mounts every 15 minutes and also
 deletes their restored workspaces. Global mounts are never removed.
 
+### restic executable
+
+The restic executable is an administrator-only setting and cannot be chosen per mount, so users
+cannot make the web server run arbitrary programs. It defaults to `restic` from the web server's
+`PATH`; to use another location:
+
+```bash
+sudo -u www-data php occ config:app:set restic_mount restic_binary --value=/opt/restic/restic
+```
+
 ### Parameters
 
 | Parameter | Required | Description |
 | --- | --- | --- |
 | `repo` | yes | Any repository accepted by restic: `/srv/backup`, `sftp:host:/srv/backup`, `rest:https://host/`, `s3:...`, etc. |
 | `password` | no | Repository password. Stored encrypted by Nextcloud (`files_external` encrypts the `password` option at rest). Leave empty only for repositories without a password. |
-| `binary` | no | Path to the restic executable. Defaults to `restic` from `PATH`. |
 | `cache_ttl` | no | Seconds to cache snapshot metadata and directory listings in Nextcloud. Default `60`, `0` disables the metadata cache. |
 | `cache_dir` | no | Writable directory for restic's own repository cache. Strongly recommended for remote repositories. When empty, restic runs with `--no-cache`. |
 | `show_latest` | no | Add the virtual `Latest` folder. Default `true`. |
@@ -272,7 +281,7 @@ Common causes:
 * `permission denied` on the repository: the web server user cannot read the repository files.
 * `restic command failed (exit code 12)`: wrong repository password.
 * `unable to locate cache directory`: set `cache_dir` to a writable directory.
-* `Could not run restic`: wrong `binary` path or `proc_open` disabled.
+* `Could not run restic`: wrong `restic_binary` app setting or `proc_open` disabled.
 * A new snapshot is missing: wait for `cache_ttl`, or set it to `0` and reload.
 
 ## Development
