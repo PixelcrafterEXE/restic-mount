@@ -20,7 +20,7 @@ symlinks are exposed as zero-byte files.
 
 Requires the `files_external` app, the `restic` binary and a writable temporary directory for downloads.
 ]]></description>
-	<version>0.2.0</version>
+	<version>0.2.1</version>
 	<licence>agpl</licence>
 	<author>Restic Mount contributors</author>
 	<category>files</category>
