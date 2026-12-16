@@ -20,13 +20,22 @@ symlinks are exposed as zero-byte files.
 
 Requires the `files_external` app, the `restic` binary and a writable temporary directory for downloads.
 ]]></description>
-	<version>0.2.1</version>
+	<version>0.2.2</version>
 	<licence>agpl</licence>
 	<author>Restic Mount contributors</author>
-	<category>files</category>
+	<namespace>ResticMount</namespace>
 	<types>
 		<filesystem/>
 	</types>
+	<category>files</category>
+	<website>https://github.com/PixelcrafterEXE/restic-mount</website>
+	<bugs>https://github.com/PixelcrafterEXE/restic-mount/issues</bugs>
+	<repository type="git">https://github.com/PixelcrafterEXE/restic-mount.git</repository>
+	<dependencies>
+		<nextcloud min-version="31" max-version="35"/>
+		<php min-version="8.1" max-version="8.5"/>
+		<app>files_external</app>
+	</dependencies>
 	<background-jobs>
 		<job>OCA\ResticMount\BackgroundJob\ExpireMounts</job>
 	</background-jobs>
@@ -34,10 +43,4 @@ Requires the `files_external` app, the `restic` binary and a writable temporary 
 		<command>OCA\ResticMount\Command\Discover</command>
 		<command>OCA\ResticMount\Command\AddMount</command>
 	</commands>
-	<namespace>ResticMount</namespace>
-	<dependencies>
-		<nextcloud min-version="31" max-version="35"/>
-		<php min-version="8.1" max-version="8.5"/>
-		<app>files_external</app>
-	</dependencies>
 </info>
